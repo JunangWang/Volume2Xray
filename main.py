@@ -52,7 +52,7 @@ def main():
                     else:
                         sample_images[f'{name}'] = hu*augmented_image
                     
-            generator.project(sample_images, (idx+1)*k)
+            generator.project(opt.noise, sample_images, (idx+1)*k)
 
 
 

@@ -22,6 +22,7 @@ from core.volumeProj import projector
 from core.shuffled_patches import image_shuffler
 import nibabel as nib
 from tqdm import tqdm
+import copy
 # 设置随机种子以确保可重复性
 # set_determinism(seed=0)
 
@@ -74,6 +75,9 @@ class XrayGenerator:
         # 应用预处理
         preprocessed_image = self.preprocess_(nifti_path)
         preprocessed_image = preprocessed_image.permute(0,3,2,1)
+        preprocessed_image.affine[:3,-1] = torch.tensor([-50*torch.rand(1),0,0])
+        translation = preprocessed_image.affine[:3, -1]
+        print(translation)
 
         
         # 定义不同类型的变换
@@ -86,7 +90,7 @@ class XrayGenerator:
                     prob=1.0,
                     rotate_range= self.opt.affine_rotate_range,
                     scale_range= self.opt.affine_scale_range,
-                    translate_range= self.opt.affine_translate_range,
+                    translate_range= None,
                     padding_mode="border",
                     mode="bilinear",
                     device = self.device
@@ -107,7 +111,7 @@ class XrayGenerator:
                 prob= self.opt.affine_prob,  
                 rotate_range= self.opt.affine_rotate_range,  # 旋转范围：±15度
                 scale_range= self.opt.affine_scale_range,                  # 缩放范围：±10%
-                translate_range= self.opt.affine_translate_range,                  # 平移范围, x,y,z translation pixel wise
+                translate_range= None,                  # 平移范围, x,y,z translation pixel wise
                 padding_mode="border",
                 mode="bilinear",
                 device= self.device
@@ -140,17 +144,27 @@ class XrayGenerator:
             # 对于原始图像，不需要应用变换
             if name == "original":
                 results[name] = preprocessed_image
-                image = preprocessed_image.array
+                # image = preprocessed_image.array
                 # translation = preprocessed_image.affine[3, :3]
                 # self.projector.geo.offOrigin = translation.numpy()
                 # self.projector.projection(image, self.angles)
 
             else:
                 # 确保复制数据以避免修改原始数据
-                image_copy = MetaTensor(preprocessed_image.array.copy(), meta= preprocessed_image.meta.copy())
+                image = MetaTensor(preprocessed_image.array.copy(), meta= preprocessed_image.meta.copy())
                 
+                # image = copy.deepcopy(preprocessed_image)
                 # 应用变换
-                image = transform(image_copy)
+                
+
+                if name == 'affine':
+                    image.meta['affine'] = image.meta['affine'].clone()
+                    image.meta['affine'][:3, -1] = translation + 2*torch.tensor(self.opt.affine_translate_range) * torch.rand(3) - torch.tensor(self.opt.affine_translate_range)
+                    if torch.rand(1) > 0.5:
+                        image = transform(image)
+                else:
+                    image = transform(image)
+                
                 # translation = image.affine[3, :3]
                 # self.projector.geo.offOrigin = translation.numpy()
                 # self.projector.projection(image.array, self.angles)
@@ -158,12 +172,9 @@ class XrayGenerator:
                 results[name] = image
 
 
-
-                
-        
         return results
     
-    def project(self, sample_images:dir, idx:int):
+    def project(self, noise:bool, sample_images:dir, idx:int):
 
         print('projecting images')
         projection_output_dir = self.opt.workspace+"images/projection/"
@@ -172,12 +183,13 @@ class XrayGenerator:
         os.makedirs(shuffled_projection_output_dir, exist_ok=True)
 
         for name, augmented_image in tqdm(sample_images.items()):
-            translation = augmented_image.affine[3, :3]
+            translation = augmented_image.affine[:3, -1]
+            print(name, translation)
             self.projector.geo.offOrigin = translation.numpy()
             if name == 'original':
-                original_proj = self.projector.projection(augmented_image.array, self.angles)
+                original_proj = self.projector.projection(augmented_image.array, self.angles, noise= noise)
             else:
-                augmented_proj = self.projector.projection(augmented_image.array, self.angles)
+                augmented_proj = self.projector.projection(augmented_image.array, self.angles, noise= noise)
                 augmented_proj = augmented_proj - original_proj
             if self.opt.save_proj_type == 'png':
                 
