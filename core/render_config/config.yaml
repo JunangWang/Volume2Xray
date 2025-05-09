@@ -12,19 +12,19 @@ sPixel: # Size of each pixel            (mm)
 
 # Image parameters
 nVoxel: # Number of voxels              (vx)
-# - 704 # Z axis
-# - 512 # Y axis
-# - 512 # X axis
-- 1408
-- 1024
-- 1024
+- 704 # Z axis
+- 512 # Y axis
+- 512 # X axis
+# - 1408
+# - 1024
+# - 1024
 sVoxel: # Size of each voxel            (mm)
-# - 0.52
-# - 0.52
-# - 0.52
-- 0.26
-- 0.26
-- 0.26
+- 0.52
+- 0.52
+- 0.52
+# - 0.26
+# - 0.26
+# - 0.26
 
 # Offsets
 offOrigin: # Offset of image from origin   (mm)

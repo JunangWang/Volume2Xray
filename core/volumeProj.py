@@ -49,6 +49,7 @@ class projector:
         '''
         cfg = load_config(config_path)
         self.geo = ConeGeometry(cfg)
+        self.DSO = self.geo.DSO
 
     def projection(self, image, angles, noise= False, device='cuda'):
         '''
@@ -63,8 +64,9 @@ class projector:
         tigre_devices   = gpu.getGpuIds()
         if len(tigre_devices) == 0:
             raise ValueError("No GPU devices found, please check your installation and configuration.")
-        tigre_devices = tigre_devices[0]
-        print(tigre_devices)
+        # print(tigre_devices)
+        tigre_devices = tigre_devices[-1]
+        # print(tigre_devices)
 
         ax, atb = create_pytorch_operator(self.geo, angles, tigre_devices)
 
@@ -72,19 +74,19 @@ class projector:
             image = torch.from_numpy(image).to(device=device).unsqueeze(0)
         else:
             image = torch.from_numpy(image).to(device=device)
-        image = torch.nn.functional.interpolate(
-            image.unsqueeze(1),
-            scale_factor = 2,
-            mode='trilinear',
-            align_corners=True
-        ).squeeze(1)
+        # image = torch.nn.functional.interpolate(
+        #     image.unsqueeze(1),
+        #     scale_factor = 2,
+        #     mode='trilinear',
+        #     align_corners=True
+        # ).squeeze(1)
         sinogram = ax(image.float())
-        sinogram = kornia.filters.gaussian_blur2d(
-                    sinogram, 
-                    kernel_size=(5, 5), 
-                    sigma=(1, 1),
-                    border_type='reflect'
-                )
+        # sinogram = kornia.filters.gaussian_blur2d(
+        #             sinogram, 
+        #             kernel_size=(5, 5), 
+        #             sigma=(1, 1),
+        #             border_type='reflect'
+        #         )
         if noise:
             sinogram = self.add_noise(sinogram.cpu().numpy(), Poisson=1e5, Gaussian=np.array([0, 10]))
             self.sinogram = sinogram

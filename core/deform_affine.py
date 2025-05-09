@@ -13,7 +13,8 @@ from monai.transforms import (
     Rand3DElastic,
     RandGridDistortion,
     SpatialPad,
-    ToTensor
+    ToTensor,
+    Transpose
 )
 from monai.data import MetaTensor
 from monai.utils import set_determinism
@@ -39,6 +40,8 @@ class XrayGenerator:
         self.set_angles()
         self.projector = projector()
         self.proj_shuffer = image_shuffler(opt.patch_size) 
+        self.DSO = self.projector.geo.DSO
+        self.origin_image = None 
     
     def set_angles(self):
 
@@ -48,10 +51,38 @@ class XrayGenerator:
 
     def preprocess(self):
         
-        # 基本预处理转换
-        self.preprocess_ = Compose([
+        if self.opt.image_order == 'HWD':
+            # 基本预处理转换
+            self.preprocess_ = Compose([
+                LoadImage(image_only=True),  # 加载NIfTI文件
+                EnsureChannelFirst(),        # 确保数据格式为[C, H, W，D]
+                Orientation(axcodes="RAS"),  # 标准化方向
+                Spacing(pixdim= self.opt.voxel_spacing, mode="bilinear"),  # 重采样到标准间距
+                ScaleIntensityRange(
+                    a_min= 0,              # input min and max
+                    a_max= 1,
+                    b_min=0.0,            # ouput min and max
+                    b_max=1.0,
+                    clip=True
+                ),
+                SpatialPad(spatial_size= self.opt.image_size, mode="constant"),  # 填充到标准大小
+                ToTensor(device=self.device)
+            ])
+
+            self.preprocess_origin = Compose([
+                LoadImage(image_only=True),
+                EnsureChannelFirst(),
+                Orientation(axcodes="RAS"),
+                Spacing(pixdim= self.opt.voxel_spacing, mode="bilinear"),  # 重采样到标准间距
+                SpatialPad(spatial_size= self.opt.image_size, mode="constant"),  # 填充到标准大小
+                ToTensor(device=self.device),
+            ])
+
+        elif self.opt.image_order == 'DHW':
+            self.preprocess_ = Compose([
             LoadImage(image_only=True),  # 加载NIfTI文件
-            EnsureChannelFirst(),        # 确保数据格式为[C, D, H, W]
+            EnsureChannelFirst(),        # 确保数据格式为[C, D, H，W]
+            Transpose(indices=(0,2,3,1)), # 确保数据格式为[C, H，W，D]
             Orientation(axcodes="RAS"),  # 标准化方向
             Spacing(pixdim= self.opt.voxel_spacing, mode="bilinear"),  # 重采样到标准间距
             ScaleIntensityRange(
@@ -65,7 +96,23 @@ class XrayGenerator:
             ToTensor(device=self.device)
         ])
 
+            self.preprocess_origin = Compose([
+                LoadImage(image_only=True),
+                EnsureChannelFirst(),
+                Transpose(indices=(0,2,3,1)),
+                Orientation(axcodes="RAS"),
+                Spacing(pixdim= self.opt.voxel_spacing, mode="bilinear"),  # 重采样到标准间距
+                SpatialPad(spatial_size= self.opt.image_size, mode="constant"),  # 填充到标准大小
+                ToTensor(device=self.device),
+            ])
 
+
+    def process_origin_nifti_file(self, nifti_path:str):
+        nii_name = os.path.basename(nifti_path).split('.')[0]
+        if nii_name == 'origin':    
+            preprocessed_image = self.preprocess_origin(nifti_path)
+            preprocessed_image = preprocessed_image
+            self.origin_image = preprocessed_image
     # deine function load a single NIfTI file and apply transformations
     def process_nifti_file(self, nifti_path:str):
         """
@@ -73,10 +120,35 @@ class XrayGenerator:
         """
         
         # 应用预处理
-        preprocessed_image = self.preprocess_(nifti_path)
+        nii_name = os.path.basename(nifti_path).split('.')[0]
+        nii_folder = os.path.dirname(nifti_path)
+        if nii_name == 'origin':
+            preprocessed_image = self.preprocess_origin(nifti_path)
+            preprocessed_image[preprocessed_image == 0] = preprocessed_image.min()
+            preprocessed_image = preprocessed_image - preprocessed_image.min()
+            self.origin_image = preprocessed_image
+            self.projector.geo.DSO = self.DSO /  np.random.uniform(0.8, 2.)
+        elif nii_name != 'origin':
+            if self.origin_image is None:
+                try:
+                    self.process_origin_nifti_file(nii_folder+'/origin.nii')
+                except:
+                    print(f'origin.nii not found in {nii_folder}')
+                    raise ValueError(f'origin.nii not found in {nii_folder}')
+            mask = self.preprocess_(nifti_path)
+            preprocessed_image = self.origin_image * mask
+
+
+            self.projector.geo.DSO = self.DSO 
+            # self.projector.geo.DSO = self.DSO / np.random.uniform(1., 2.)
+        # print('shape:', preprocessed_image.shape)
+        # print('spacing:', preprocessed_image.meta['pixdim'][1:4])
+        # print('max, min:', preprocessed_image.max(), preprocessed_image.min())
         preprocessed_image = preprocessed_image.permute(0,3,2,1)
-        preprocessed_image.affine[:3,-1] = torch.tensor([-50*torch.rand(1),0,0])
+        preprocessed_image.affine[:3,-1] = torch.tensor([-60*torch.rand(1),0,0])
         translation = preprocessed_image.affine[:3, -1]
+        
+        self.projector.geo.nVoxel = np.array(preprocessed_image.shape[1:])
         print(translation)
 
         

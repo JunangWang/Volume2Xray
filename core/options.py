@@ -10,7 +10,9 @@ class Options:
     data_dir: str = '/home/ubuntu/giant/junang/nii_files/'
     # voxel spacing
     voxel_spacing: Tuple[float, float, float] = (0.52, 0.52, 0.52)
-    # image size
+    # image HWD or DHW
+    image_order: Literal['HWD', 'DHW'] = 'HWD'
+    # image size [H, W, D]
     image_size: Tuple[int, int, int] = (512, 512, 704)
     # projection angle range
     projection_angle_range: Tuple[float, float] = (0, 2*np.pi)
@@ -25,7 +27,7 @@ class Options:
     # affine scale_range alonge x, y, z direction
     affine_scale_range: Tuple[float, float, float] = (0.0, 0.0, 0.0)
     # affine_translate_range in the unit of mm along x, y, z direction
-    affine_translate_range: Tuple[float, float, float] = (0.2, 0.2, 0.2)
+    affine_translate_range: Tuple[float, float, float] = (0.3, 0.3, 0.3)
 
     # elastic deformation
     # probablity of applying elastic deformation
@@ -71,22 +73,51 @@ config_doc['default'] = "Default options"
 
 config_defaults['multi'] = Options(
     noise = True,
+    data_dir = '/home/ubuntu/giant/junang/nii_50files/',
     num_augments=10,
-    shuffle_num=10,
-    workspace = '/home/junang/qubot/volume2xray/v3/',
+    shuffle_num=1,
+    workspace = '/home/junang/qubot/volume2xray/v6/',
     save_proj_type='tiff',
+    image_order='HWD'
 )
 config_doc['multi'] = "multi augmentations options"
 
 config_defaults['single'] = Options(
-    data_dir= '/home/junang/Volume2Xray/nii_flies',
+    data_dir= '/home/junang/Volume2Xray/nii_files',
     noise = True,
     projection_num = 10,
-    num_augments=1,
+    num_augments=2,
     shuffle_num=1,
     workspace = '/home/junang/qubot/volume2xray/test/',
     save_proj_type='png'
 )
 config_doc['single'] = "single augmentations options"
+
+config_defaults['single_v2'] = Options(
+    data_dir= '/home/junang/Volume2Xray/nii_files_v2',
+    noise = True,
+    projection_num = 10,
+    num_augments=2,
+    shuffle_num=1,
+    workspace = '/home/junang/qubot/volume2xray/test_v2/',
+    save_proj_type='png',
+    image_order='HWD'
+)
+config_doc['single_v2'] = "single augmentations options" 
+
+config_defaults['origin'] = Options(
+    data_dir= '/home/junang/Volume2Xray/nii_files_v2/',
+    noise = True,
+    projection_num = 10,
+    num_augments=10,
+    shuffle_num=1,
+    workspace = '/home/junang/qubot/volume2xray/test_origin/',
+    save_proj_type='tiff',
+    image_order='HWD',
+    affine_prob=1.0,
+    elastic_prob=1.0,
+    grid_prob=0.0
+)
+config_doc['origin'] = "single augmentations options" 
 
 AllConfigs = tyro.extras.subcommand_type_from_defaults(config_defaults, config_doc)
