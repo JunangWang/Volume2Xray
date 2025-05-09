@@ -1,7 +1,10 @@
 import os
-import numpy as np
 import torch
+import numpy as np
+import nibabel as nib
 import matplotlib.pyplot as plt
+from tqdm import tqdm
+from monai.data import MetaTensor
 from monai.transforms import (
     Compose,
     LoadImage,
@@ -16,16 +19,9 @@ from monai.transforms import (
     ToTensor,
     Transpose
 )
-from monai.data import MetaTensor
-from monai.utils import set_determinism
 from core.options import Options
 from core.volumeProj import projector
 from core.shuffled_patches import image_shuffler
-import nibabel as nib
-from tqdm import tqdm
-import copy
-# 设置随机种子以确保可重复性
-# set_determinism(seed=0)
 
 class XrayGenerator:
 
@@ -35,7 +31,6 @@ class XrayGenerator:
         '''
         self.opt = opt
         self.device  = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        print(self.device)
         self.preprocess()
         self.set_angles()
         self.projector = projector()
@@ -47,7 +42,6 @@ class XrayGenerator:
 
         start_angle, end_angle = self.opt.projection_angle_range
         self.angles = np.linspace(start_angle, end_angle, self.opt.projection_num)
-
 
     def preprocess(self):
         
@@ -106,57 +100,29 @@ class XrayGenerator:
                 ToTensor(device=self.device),
             ])
 
-
-    def process_origin_nifti_file(self, nifti_path:str):
-        nii_name = os.path.basename(nifti_path).split('.')[0]
-        if nii_name == 'origin':    
-            preprocessed_image = self.preprocess_origin(nifti_path)
-            preprocessed_image = preprocessed_image
-            self.origin_image = preprocessed_image
     # deine function load a single NIfTI file and apply transformations
     def process_nifti_file(self, nifti_path:str):
         """
         nifti_path: str nifti path
         """
-        
         # 应用预处理
-        nii_name = os.path.basename(nifti_path).split('.')[0]
-        nii_folder = os.path.dirname(nifti_path)
-        if nii_name == 'origin':
-            preprocessed_image = self.preprocess_origin(nifti_path)
-            preprocessed_image[preprocessed_image == 0] = preprocessed_image.min()
-            preprocessed_image = preprocessed_image - preprocessed_image.min()
-            self.origin_image = preprocessed_image
-            self.projector.geo.DSO = self.DSO /  np.random.uniform(0.8, 2.)
-        elif nii_name != 'origin':
-            if self.origin_image is None:
-                try:
-                    self.process_origin_nifti_file(nii_folder+'/origin.nii')
-                except:
-                    print(f'origin.nii not found in {nii_folder}')
-                    raise ValueError(f'origin.nii not found in {nii_folder}')
-            mask = self.preprocess_(nifti_path)
-            preprocessed_image = self.origin_image * mask
+        preprocessed_image = self.preprocess_origin(nifti_path)
+        preprocessed_image[preprocessed_image == 0] = preprocessed_image.min()
+        preprocessed_image = preprocessed_image - preprocessed_image.min()
+        self.origin_image = preprocessed_image
+        self.projector.geo.DSO = self.DSO / np.random.uniform(0.8, 2.)
 
-
-            self.projector.geo.DSO = self.DSO 
-            # self.projector.geo.DSO = self.DSO / np.random.uniform(1., 2.)
-        # print('shape:', preprocessed_image.shape)
-        # print('spacing:', preprocessed_image.meta['pixdim'][1:4])
-        # print('max, min:', preprocessed_image.max(), preprocessed_image.min())
         preprocessed_image = preprocessed_image.permute(0,3,2,1)
         preprocessed_image.affine[:3,-1] = torch.tensor([-60*torch.rand(1),0,0])
         translation = preprocessed_image.affine[:3, -1]
         
         self.projector.geo.nVoxel = np.array(preprocessed_image.shape[1:])
-        print(translation)
+        print(f"translation: {translation}")
 
-        
         # 定义不同类型的变换
         transforms = {
             "original": lambda x: x,  # 原始图像，不做变换
-
-                        # 组合变换 - 先仿射，再弹性变形
+            # 组合变换 - 先仿射，再弹性变形
             "combined": Compose([
                 RandAffine(
                     prob=1.0,
@@ -177,7 +143,6 @@ class XrayGenerator:
                 ),
             ])
         }
-
         if self.opt.affine_prob !=0:
             transforms['affine'] = RandAffine(
                 prob= self.opt.affine_prob,  
@@ -208,27 +173,16 @@ class XrayGenerator:
                 device = self.device
             )
 
-
-        
         # 应用各种变换并收集结果
         results = {}
         for name, transform in tqdm(transforms.items()):
             # 对于原始图像，不需要应用变换
             if name == "original":
                 results[name] = preprocessed_image
-                # image = preprocessed_image.array
-                # translation = preprocessed_image.affine[3, :3]
-                # self.projector.geo.offOrigin = translation.numpy()
-                # self.projector.projection(image, self.angles)
-
             else:
                 # 确保复制数据以避免修改原始数据
                 image = MetaTensor(preprocessed_image.array.copy(), meta= preprocessed_image.meta.copy())
-                
-                # image = copy.deepcopy(preprocessed_image)
                 # 应用变换
-                
-
                 if name == 'affine':
                     image.meta['affine'] = image.meta['affine'].clone()
                     image.meta['affine'][:3, -1] = translation + 2*torch.tensor(self.opt.affine_translate_range) * torch.rand(3) - torch.tensor(self.opt.affine_translate_range)
@@ -236,13 +190,8 @@ class XrayGenerator:
                         image = transform(image)
                 else:
                     image = transform(image)
-                
-                # translation = image.affine[3, :3]
-                # self.projector.geo.offOrigin = translation.numpy()
-                # self.projector.projection(image.array, self.angles)
 
                 results[name] = image
-
 
         return results
     
@@ -328,6 +277,7 @@ class XrayGenerator:
         plt.tight_layout()
         # save image to png
         plt.savefig(os.path.join(output_dir, f"augmentations_{str(sample_idx).zfill(4)}.png"))
+
 
     # 保存增强后的图像
     def save_augmented_images(self, augmented_images, sample_idx):

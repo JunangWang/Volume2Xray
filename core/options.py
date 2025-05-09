@@ -1,15 +1,13 @@
 import tyro
-from dataclasses import dataclass
-from typing import Tuple, Dict, Optional, Literal
 import numpy as np
-
+from dataclasses import dataclass
+from typing import Tuple, Dict, Literal
 @dataclass
 class Options:
-
     # data directory
     data_dir: str = '/home/ubuntu/giant/junang/nii_files/'
     # voxel spacing
-    voxel_spacing: Tuple[float, float, float] = (0.52, 0.52, 0.52)
+    voxel_spacing: Tuple[float, float, float] = (0.54296875, 0.54296875, 0.54296875)
     # image HWD or DHW
     image_order: Literal['HWD', 'DHW'] = 'HWD'
     # image size [H, W, D]
@@ -63,8 +61,6 @@ class Options:
     shuffle_num: int = 1
 
 
-
-
 config_defaults: Dict[str, Options] = {}
 config_doc: Dict[str, str] = {}
 
@@ -72,11 +68,11 @@ config_defaults['default'] = Options()
 config_doc['default'] = "Default options"
 
 config_defaults['multi'] = Options(
-    noise = True,
-    data_dir = '/home/ubuntu/giant/junang/nii_50files/',
+    noise=True,
+    data_dir='/data4/giant/guixiang/dataset_arts/50_nii',
     num_augments=10,
     shuffle_num=1,
-    workspace = '/home/junang/qubot/volume2xray/v6/',
+    workspace='/data4/giant/guixiang/dataset_arts/arts/',
     save_proj_type='tiff',
     image_order='HWD'
 )
