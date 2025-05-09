@@ -15,7 +15,7 @@ class Options:
     # projection angle range
     projection_angle_range: Tuple[float, float] = (0, 2*np.pi)
     # number of projections
-    projection_num: int = 180
+    projection_num: int = 36
 
     # affine transfrom
     # probablity of applying affine transform

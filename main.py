@@ -1,7 +1,6 @@
 import os
 import tyro
 import numpy as np
-from tqdm import tqdm
 from core.deform_affine import XrayGenerator
 from core.options import AllConfigs
 
