@@ -20,4 +20,5 @@ git clone https://github.com/CERN/TIGRE.git
 cd TIGRE/Python/  
 pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 pip install . -i https://pypi.tuna.tsinghua.edu.cn/simple
+CUDA_VISIBLE_DEVICES=3 python main.py multi
 ~~~

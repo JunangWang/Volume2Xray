@@ -166,7 +166,7 @@ class XrayGenerator:
             )
 
         results = {}
-        for name, transform in tqdm(transforms.items()):
+        for name, transform in transforms.items():
             if name == "original":
                 results[name] = preprocessed_image
             else:
@@ -199,7 +199,6 @@ class XrayGenerator:
                 augmented_proj = augmented_proj - original_proj
 
             if self.opt.save_proj_type == 'png':
-                self.projector.save_png(projection_output_dir+f'sample_{name}_{str(idx).zfill(4)}')
                 if name != 'original':
                     self.projector.save_png(projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}', augmented_proj)
                     
@@ -208,7 +207,6 @@ class XrayGenerator:
                         self.projector.save_png(shuffled_projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}_rand_{str(i).zfill(2)}', shuffled_proj)
 
             elif self.opt.save_proj_type == 'tiff':
-                self.projector.save_tiff(projection_output_dir+f'sample_{name}_{str(idx).zfill(4)}')
                 if name != 'original':
                     self.projector.save_tiff(projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}', augmented_proj)
                     

@@ -14,12 +14,14 @@ def main():
         for sample in sample_list:
             # sample idx
             idx = int(sample.split('_')[-1])
+            if idx > 45:
+                continue
             nii_path = os.path.join(opt.data_dir, sample, 'origin.nii')
             print(f'Processing {nii_path}, id {k + opt.num_augments * idx}')
 
             sample_images = {}
             augmented_images = generator.process_nifti_file(nii_path)
-            for augmented_name, augmented_image in tqdm(augmented_images.items()):
+            for augmented_name, augmented_image in augmented_images.items():
                 # orignal, affine, elastic, combined
                 if augmented_name == 'original':
                     hu = 1
