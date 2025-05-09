@@ -1,5 +1,6 @@
 import os
 import tyro
+import torch
 import numpy as np
 from core.deform_affine import XrayGenerator
 from core.options import AllConfigs
@@ -32,6 +33,7 @@ def main():
                 sample_images[f'{augmented_name}'] = hu * augmented_image
 
             generator.project(opt.noise, sample_images, k + opt.num_augments * idx)
+            torch.cuda.empty_cache()
 
 if __name__ == '__main__':
     main()
