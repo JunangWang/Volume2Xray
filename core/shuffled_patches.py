@@ -13,7 +13,6 @@ class image_shuffler:
         
         return patches
 
-    # 打乱patches的顺序
     def shuffle_patches_vectorized(self, patches):
         n_patches = patches.shape[2]
         indices = np.arange(n_patches)
@@ -23,7 +22,6 @@ class image_shuffler:
 
         return shuffled_patches, indices
 
-    # 重建图像（打乱的）
     def reconstruct_shuffled_image_vectorized(self, shuffled_patches):
         '''
         patches: (number_of_patches, patch_size, patch_size)

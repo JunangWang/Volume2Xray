@@ -78,42 +78,4 @@ config_defaults['multi'] = Options(
 )
 config_doc['multi'] = "multi augmentations options"
 
-config_defaults['single'] = Options(
-    data_dir= '/home/junang/Volume2Xray/nii_files',
-    noise = True,
-    projection_num = 10,
-    num_augments=2,
-    shuffle_num=1,
-    workspace = '/home/junang/qubot/volume2xray/test/',
-    save_proj_type='png'
-)
-config_doc['single'] = "single augmentations options"
-
-config_defaults['single_v2'] = Options(
-    data_dir= '/home/junang/Volume2Xray/nii_files_v2',
-    noise = True,
-    projection_num = 10,
-    num_augments=2,
-    shuffle_num=1,
-    workspace = '/home/junang/qubot/volume2xray/test_v2/',
-    save_proj_type='png',
-    image_order='HWD'
-)
-config_doc['single_v2'] = "single augmentations options" 
-
-config_defaults['origin'] = Options(
-    data_dir= '/home/junang/Volume2Xray/nii_files_v2/',
-    noise = True,
-    projection_num = 10,
-    num_augments=10,
-    shuffle_num=1,
-    workspace = '/home/junang/qubot/volume2xray/test_origin/',
-    save_proj_type='tiff',
-    image_order='HWD',
-    affine_prob=1.0,
-    elastic_prob=1.0,
-    grid_prob=0.0
-)
-config_doc['origin'] = "single augmentations options" 
-
 AllConfigs = tyro.extras.subcommand_type_from_defaults(config_defaults, config_doc)

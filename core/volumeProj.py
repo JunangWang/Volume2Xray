@@ -1,15 +1,20 @@
 import cv2
+import yaml
 import torch
 import tifffile
 import numpy as np
 import tigre.utilities.gpu as gpu
 from tigre.utilities.geometry import Geometry
-from tigre.utilities.pytorch_bindings import A, At
 from tigre.utilities.pytorch_bindings import create_pytorch_operator
-from tigre.utilities.Ax import Ax
 from tigre.utilities import CTnoise
-from core.utils import load_config
 from core import geo_config_path
+
+def load_config(config_path):
+    with open(config_path, "r") as f:
+        cfg = yaml.safe_load(f) 
+
+    return cfg
+
 
 class ConeGeometry(Geometry):
 
@@ -108,5 +113,5 @@ class projector:
         if projections is None:
             projections = self.sinogram
         for i in range(projections.shape[1]):
-            projections_cv = 255- cv2.normalize(np.flip(projections[0,i]), None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
+            projections_cv = 255 - cv2.normalize(np.flip(projections[0,i]), None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
             cv2.imwrite(save_path + f"_{str(i).zfill(3)}.png", projections_cv)
