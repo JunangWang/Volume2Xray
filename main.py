@@ -8,6 +8,7 @@ from core.options import AllConfigs
 def main():
     opt = tyro.cli(AllConfigs)
     sample_list = os.listdir(opt.data_dir)
+    sample_list = [sample for sample in sample_list if sample.startswith('sample_')]
     generator = XrayGenerator(opt)
 
     for k in range(opt.num_augments):
