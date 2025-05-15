@@ -1,7 +1,6 @@
 import os
 import tyro
 import torch
-import numpy as np
 from core.deform_affine import XrayGenerator
 from core.options import AllConfigs
 
@@ -24,14 +23,7 @@ def main():
             augmented_images = generator.process_nifti_file(nii_path)
             for augmented_name, augmented_image in augmented_images.items():
                 # orignal, affine, elastic, combined
-                if augmented_name == 'original':
-                    hu = 1
-                else:
-                    if np.random.random() < 0.5:
-                        hu = np.random.uniform(0.85, 0.95)
-                    else:
-                        hu = 1
-                sample_images[f'{augmented_name}'] = hu * augmented_image
+                sample_images[f'{augmented_name}'] = augmented_image
 
             generator.project(opt.noise, sample_images, k + opt.num_augments * idx)
             torch.cuda.empty_cache()
