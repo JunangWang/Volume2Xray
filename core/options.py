@@ -69,10 +69,10 @@ config_doc['default'] = "Default options"
 
 config_defaults['multi'] = Options(
     noise=True,
-    data_dir='/data4/giant/guixiang/dataset_arts/50_nii',
+    data_dir='/data1/guixiang/dataset_arts/segmentation-all50cases',
     num_augments=10,
     shuffle_num=0,
-    workspace='/data4/giant/guixiang/dataset_arts/arts/',
+    workspace='/data1/guixiang/dataset_arts/arts/',
     save_proj_type='tiff',
     image_order='HWD'
 )
