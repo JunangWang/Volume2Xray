@@ -23,11 +23,13 @@ class Options:
     # probablity of applying affine transform
     affine_prob: float = 1.0
     # affine rotate_range alonge x, y, z direction
-    affine_rotate_range: Tuple[float, float, float] = (np.pi/720, np.pi/720, np.pi/720)
+    # affine_rotate_range: Tuple[float, float, float] = (np.pi/720, np.pi/720, np.pi/720)
+    affine_rotate_range: Tuple[float, float, float] = (np.pi/10, np.pi/10, np.pi/10)
     # affine scale_range alonge x, y, z direction
     affine_scale_range: Tuple[float, float, float] = (0.0, 0.0, 0.0)
     # affine_translate_range in the unit of mm along x, y, z direction
-    affine_translate_range: Tuple[float, float, float] = (0.3, 0.3, 0.3)
+    # affine_translate_range: Tuple[float, float, float] = (0.3, 0.3, 0.3)
+    affine_translate_range: Tuple[float, float, float] = (1., 1., 1.)
 
     # elastic deformation
     # probablity of applying elastic deformation
@@ -83,7 +85,7 @@ config_defaults['multi'] = Options(
 config_doc['multi'] = "multi augmentations options"
 
 config_defaults['single'] = Options(
-    data_dir= '/home/junang/Volume2Xray/nii_files',
+    data_dir= '/data1/junang/nii_50files',
     noise = True,
     projection_num = 10,
     num_augments=2,
@@ -106,12 +108,12 @@ config_defaults['single_v2'] = Options(
 config_doc['single_v2'] = "single augmentations options" 
 
 config_defaults['origin'] = Options(
-    data_dir= '/home/junang/Volume2Xray/nii_files_v2/',
+    data_dir= '/data1/junang/nii_50files/',
     noise = True,
-    projection_num = 10,
+    projection_num = 40,
     num_augments=10,
     shuffle_num=1,
-    workspace = '/home/junang/qubot/volume2xray/test_origin/',
+    workspace = '/home/junang/qubot/volume2xray/origin_v1/',
     save_proj_type='tiff',
     image_order='HWD',
     affine_prob=1.0,

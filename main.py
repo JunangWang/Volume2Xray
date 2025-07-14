@@ -14,6 +14,7 @@ def main():
     sample_list = os.listdir(opt.data_dir)
 
     generator = XrayGenerator(opt)
+    sample_list.sort()
 
     
 
@@ -27,6 +28,7 @@ def main():
             'segmentation': 1,
             'origin': 1,}
             # sample idx
+            print(f'processing on {sample}')
             idx = int(sample.split('_')[-1])
 
             # get file list with .nii
@@ -81,6 +83,7 @@ def main():
             gc.collect()
             print(f'Memory usage: {torch.cuda.memory_allocated()/1024**2} MB') 
             generator.project(opt.noise, sample_images, k + opt.num_augments*idx)
+            # k: index of augments, idx: index of sample
             print(f'index: {k + opt.num_augments*idx}')
 
 

@@ -12,7 +12,6 @@ from core.utils import load_config
 import tifffile
 from core import geo_config_path
 import cv2
-import kornia
 from core.shuffled_patches import image_shuffler
 
 
@@ -133,7 +132,7 @@ class projector:
         if projections is None:
             projections = self.sinogram
         for i in range(projections.shape[1]):
-            tifffile.imsave(save_path + f"_{str(i).zfill(3)}.tiff", np.flip(projections[0][i]))
+            tifffile.imwrite(save_path + f"_{str(i).zfill(3)}.tiff", np.flip(projections[0][i]))
             
     def save_png(self, save_path, projections=None):
         if projections is None:
