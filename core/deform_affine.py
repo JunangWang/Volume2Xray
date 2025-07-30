@@ -205,6 +205,12 @@ class XrayGenerator:
                     for i in range(self.opt.shuffle_num):
                         shuffled_proj = self.proj_shuffer.shuffle_image(augmented_proj)
                         self.projector.save_png(shuffled_projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}_rand_{str(i).zfill(2)}', shuffled_proj)
+                else:
+                    self.projector.save_png(projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}', original_proj)
+
+                    for i in range(self.opt.shuffle_num):
+                        shuffled_proj = self.proj_shuffer.shuffle_image(original_proj)
+                        self.projector.save_png(shuffled_projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}_rand_{str(i).zfill(2)}', shuffled_proj)
 
             elif self.opt.save_proj_type == 'tiff':
                 if name != 'original':
@@ -212,4 +218,10 @@ class XrayGenerator:
                     
                     for i in range(self.opt.shuffle_num):
                         shuffled_proj = self.proj_shuffer.shuffle_image(augmented_proj)
+                        self.projector.save_tiff(shuffled_projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}_rand_{str(i).zfill(2)}', shuffled_proj)
+                else:
+                    self.projector.save_tiff(projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}', original_proj)
+
+                    for i in range(self.opt.shuffle_num):
+                        shuffled_proj = self.proj_shuffer.shuffle_image(original_proj)
                         self.projector.save_tiff(shuffled_projection_output_dir+f'DSA_sample_{name}_{str(idx).zfill(4)}_rand_{str(i).zfill(2)}', shuffled_proj)

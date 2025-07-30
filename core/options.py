@@ -55,7 +55,7 @@ class Options:
     num_augments: int = 1
 
     # patch_size
-    patch_size: int = 32
+    patch_size: int = 128
 
     # shuffle num
     shuffle_num: int = 1
@@ -71,8 +71,8 @@ config_defaults['multi'] = Options(
     noise=True,
     data_dir='/data1/guixiang/dataset_arts/segmentation-all50cases',
     num_augments=10,
-    shuffle_num=0,
-    workspace='/data1/guixiang/dataset_arts/arts/',
+    shuffle_num=1,
+    workspace='/data2/guixiang/dataset_arts/arts/',
     save_proj_type='tiff',
     image_order='HWD'
 )
